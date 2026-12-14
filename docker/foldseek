@@ -1,0 +1,11 @@
+#!/bin/sh
+case "$(uname -m)" in
+    arm64|aarch64) ;;
+    amd64|x86_64)
+        if ! grep -Eq '^flags.*[[:space:]]avx2([[:space:]]|$)' /proc/cpuinfo; then
+            echo 'Foldseek on linux/amd64 requires AVX2; use an AVX2 host or the native ARM64 image.' >&2
+            exit 1
+        fi ;;
+    *) echo 'Unsupported Foldseek CPU' >&2; exit 1 ;;
+esac
+exec /opt/foldseek/bin/foldseek "$@"

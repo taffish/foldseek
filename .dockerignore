@@ -1,0 +1,11 @@
+**
+!docker/
+!docker/Dockerfile
+!docker/foldseek
+!docker/foldseek-resource.py
+!docker/foldseek_transaction.py
+!docker/smoke.py
+!docker/patches/
+!docker/patches/html-labels.patch
+!src/
+!src/foldseek_validation.py

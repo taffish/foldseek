@@ -1,89 +1,41 @@
-FROM alpine:3.20
-
-ARG FOLDSEEK_TAG=10-941cd33
+# GitHub Actions builds from the repository root. The Alpine branch packages
+# can change; record the resolved build and runtime package sets separately.
+FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS build
 ARG TARGETARCH
+ARG BUILD_JOBS=2
+WORKDIR /build
+RUN apk add --no-cache build-base cmake ninja cargo rust zlib-dev bzip2-dev curl ca-certificates patch xxd
+RUN curl --retry 5 --retry-all-errors -fsSL \
+    https://codeload.github.com/steineggerlab/foldseek/tar.gz/b853a934220a12e4a1815dbc7640b88dc9f17c75 -o source.tar.gz \
+ && echo '24ccb4e64a36f36d127d35662a968392dc47219ce5bec04fe833735e6a9f39dd  source.tar.gz' | sha256sum -c - \
+ && mkdir source && tar -xzf source.tar.gz --strip-components=1 -C source
+COPY docker/patches/html-labels.patch /build/
+RUN cd source && patch --batch --fuzz=0 -p1 < ../html-labels.patch
+RUN --network=none set -eu; \
+    case "$TARGETARCH" in amd64) simd=AVX2;; arm64) simd=ARM8;; *) exit 64;; esac; \
+    export CARGO_NET_OFFLINE=true; \
+    cmake -S source -B obj -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+       -DVERSION_OVERRIDE=b853a934220a12e4a1815dbc7640b88dc9f17c75 -DNATIVE_ARCH=0 "-DHAVE_$simd=1" \
+       -DHAVE_TESTS=0 -DHAVE_MPI=0 -DENABLE_CUDA=0 -DENABLE_STRUCTTY=1 -DENABLE_PROSTT5=1; \
+    cmake --build obj --target foldseek --parallel "$BUILD_JOBS"; \
+    mkdir -p /out/bin /out/notices; \
+    cp obj/src/foldseek /out/bin/foldseek; strip /out/bin/foldseek; \
+    cp source/LICENSE.md source/README.md html-labels.patch /out/; \
+    apk info -vv > /out/build-packages.txt; \
+    find source/lib -type f \( -iname '*license*' -o -iname '*copying*' -o -iname 'notice*' \) > notices; \
+    while read -r f; do mkdir -p "/out/notices/$(dirname "$f")"; cp "$f" "/out/notices/$f"; done < notices
 
-ENV FOLDSEEK_HOME=/opt/foldseek
-ENV PATH=/usr/local/bin:/opt/foldseek/bin:${PATH}
-
-RUN set -eux; \
-    for attempt in 1 2 3; do \
-      if apk add --no-cache \
-            bash \
-            ca-certificates \
-            curl \
-            gawk; then \
-        break; \
-      fi; \
-      if [ "$attempt" = "3" ]; then exit 1; fi; \
-      sleep 5; \
-    done
-
-WORKDIR /root
-
-RUN set -eux; \
-    arch="${TARGETARCH:-$(uname -m)}"; \
-    download_dir="/tmp/foldseek-download"; \
-    mkdir -p "${download_dir}" "${FOLDSEEK_HOME}/bin"; \
-    cd "${download_dir}"; \
-    base_url="https://github.com/steineggerlab/foldseek/releases/download/${FOLDSEEK_TAG}"; \
-    case "${arch}" in \
-      amd64|x86_64) \
-        curl --retry 5 --retry-delay 2 --retry-all-errors -fL "${base_url}/foldseek-linux-avx2.tar.gz" -o foldseek-linux-avx2.tar.gz; \
-        echo "e6a3e3860e76b0b7b858736f627fe680d4d7f0fc7298301d8a92b9f711d74ac7  foldseek-linux-avx2.tar.gz" | sha256sum -c -; \
-        tar -xzf foldseek-linux-avx2.tar.gz; \
-        cp -a foldseek/. "${FOLDSEEK_HOME}/"; \
-        cp foldseek/bin/foldseek "${FOLDSEEK_HOME}/bin/foldseek_avx2"; \
-        chmod 0755 "${FOLDSEEK_HOME}/bin/foldseek_avx2"; \
-        rm -rf foldseek; \
-        ;; \
-      arm64|aarch64) \
-        curl --retry 5 --retry-delay 2 --retry-all-errors -fL "${base_url}/foldseek-linux-arm64.tar.gz" -o foldseek-linux-arm64.tar.gz; \
-        echo "c71907a7ea06cb6e93d8eb000b0c3689e5e25f5edeb3969e2553cdb8f42982c1  foldseek-linux-arm64.tar.gz" | sha256sum -c -; \
-        tar -xzf foldseek-linux-arm64.tar.gz; \
-        cp -a foldseek/. "${FOLDSEEK_HOME}/"; \
-        cp foldseek/bin/foldseek "${FOLDSEEK_HOME}/bin/foldseek_arm64"; \
-        chmod 0755 "${FOLDSEEK_HOME}/bin/foldseek_arm64"; \
-        rm -rf foldseek; \
-        ;; \
-      *) \
-        echo "Unsupported TARGETARCH: ${arch}" >&2; \
-        exit 1; \
-        ;; \
-    esac; \
-    printf '%s\n' \
-      '#!/bin/sh' \
-      'arch="$(uname -m)"' \
-      '' \
-      'case "${arch}" in' \
-      '  aarch64|arm64)' \
-      '    binary="/opt/foldseek/bin/foldseek_arm64"' \
-      '    ;;' \
-      '  x86_64|amd64)' \
-      '    flags=""' \
-      '    if [ -r /proc/cpuinfo ]; then' \
-      '      flags="$(grep -m 1 "^flags" /proc/cpuinfo || true)"' \
-      '    fi' \
-      '    case "${flags}" in' \
-      '      *avx2*) binary="/opt/foldseek/bin/foldseek_avx2" ;;' \
-      '      *) echo "Foldseek official linux/amd64 CPU binary requires AVX2. Use linux/arm64 on ARM hosts or a custom non-AVX2 build." >&2; exit 1 ;;' \
-      '    esac' \
-      '    ;;' \
-      '  *)' \
-      '    echo "Unsupported runtime architecture: ${arch}" >&2' \
-      '    exit 1' \
-      '    ;;' \
-      'esac' \
-      '' \
-      'exec "${binary}" "$@"' \
-      > /usr/local/bin/foldseek; \
-    chmod 0755 /usr/local/bin/foldseek; \
-    ln -sf /usr/local/bin/foldseek "${FOLDSEEK_HOME}/bin/foldseek"; \
-    rm -rf "${download_dir}"
-
-RUN foldseek version | grep -Fx "941cd33ff0771cd2e3f144e3293e22a2b87e9fda" >/dev/null \
- && foldseek 2>&1 | grep -F "foldseek Version: 941cd33ff0771cd2e3f144e3293e22a2b87e9fda" >/dev/null \
- && foldseek easy-search 2>&1 | grep -F "usage: foldseek easy-search" >/dev/null
-
-ENV TAFFISH_ENV=TAFFISH
-ENV TAFFISH_NAME=foldseek
+FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+RUN apk add --no-cache bash ca-certificates curl gawk grep gzip tar coreutils python3 libstdc++ libgomp libatomic zlib libbz2
+ENV FOLDSEEK_HOME=/opt/foldseek TAFFISH_ENV=TAFFISH TAFFISH_NAME=foldseek PYTHONDONTWRITEBYTECODE=1
+COPY --from=build /out/ /opt/foldseek/
+COPY --chmod=0755 docker/foldseek /usr/local/bin/foldseek
+COPY --chmod=0755 docker/foldseek-resource.py /usr/local/bin/foldseek-resource
+COPY --chmod=0644 src/foldseek_validation.py docker/foldseek_transaction.py /usr/local/bin/
+COPY --chmod=0644 docker/smoke.py /opt/foldseek/
+WORKDIR /tmp
+RUN apk info -vv > /opt/foldseek/runtime-packages.txt \
+ && foldseek version > /tmp/foldseek-id \
+ && test "$(cat /tmp/foldseek-id)" = 'b853a934220a12e4a1815dbc7640b88dc9f17c75' \
+ && rm /tmp/foldseek-id \
+ && foldseek-resource --help >/dev/null

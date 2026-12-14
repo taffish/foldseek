@@ -1,0 +1,51 @@
+--- a/src/strucclustutils/structureconvertalis.cpp
++++ b/src/strucclustutils/structureconvertalis.cpp
+@@ -32,0 +33,16 @@
++
++// TAFFISH 2026-12-13: quote labels in JSON embedded in the HTML data element.
++static std::string htmlJsonLabel(const std::string &label) {
++    static const char hex[] = "0123456789abcdef";
++    std::string out;
++    for (unsigned char c : label) {
++        if (c < 0x20 || c == '"' || c == '\\' || c == '<' || c == '>' || c == '&') {
++            out += "\\u00";
++            out += hex[c >> 4];
++            out += hex[c & 15];
++        } else {
++            out += static_cast<char>(c);
++        }
++    }
++    return out;
++}
+@@ -682,7 +698,3 @@
+-                const char* jsStart = "{\"query\": {\"header\": \"%s\",\"sequence\": \"";
+-                int count = snprintf(buffer, sizeof(buffer), jsStart, queryId.c_str(), querySeqData);
+-                if (count < 0 || static_cast<size_t>(count) >= sizeof(buffer)) {
+-                    Debug(Debug::WARNING) << "Truncated line in entry" << i << "!\n";
+-                    continue;
+-                }
+-                result.append(buffer, count);
++                result.append("{\"query\": {\"header\": \"");
++                result.append(htmlJsonLabel(queryId));
++                result.append("\",\"sequence\": \"");
+@@ -699 +711 @@
+-                result.append(par.db2);
++                result.append(htmlJsonLabel(par.db2));
+@@ -1313 +1325 @@
+-                            const char* jsAlnLol = "{\"target\": \"%s\", \"prob\": %1.4f, \"seqId\": %1.3f, \"alnLength\": %d, \"mismatch\": %d, \"gapopen\": %d, \"qStartPos\": %d, \"qEndPos\": %d, \"dbStartPos\": %d, \"dbEndPos\": %d, \"eval\": %.2E, \"score\": %1.4f, \"qLen\": %d, \"dbLen\": %d, \"qAln\": \"";
++                            const char* jsAlnLol = "\", \"prob\": %1.4f, \"seqId\": %1.3f, \"alnLength\": %d, \"mismatch\": %d, \"gapopen\": %d, \"qStartPos\": %d, \"qEndPos\": %d, \"dbStartPos\": %d, \"dbEndPos\": %d, \"eval\": %.2E, \"score\": %1.4f, \"qLen\": %d, \"dbLen\": %d, \"qAln\": \"";
+@@ -1315 +1326,0 @@
+-                                             targetId.c_str(),
+@@ -1324 +1335 @@
+-                        const char* jsAln = "{\"target\": \"%s\", \"prob\": %1.2f, \"seqId\": %1.3f, \"alnLength\": %d, \"mismatch\": %d, \"gapopen\": %d, \"qStartPos\": %d, \"qEndPos\": %d, \"dbStartPos\": %d, \"dbEndPos\": %d, \"eval\": %.2E, \"score\": %d, \"qLen\": %d, \"dbLen\": %d, \"qAln\": \"";
++                        const char* jsAln = "\", \"prob\": %1.2f, \"seqId\": %1.3f, \"alnLength\": %d, \"mismatch\": %d, \"gapopen\": %d, \"qStartPos\": %d, \"qEndPos\": %d, \"dbStartPos\": %d, \"dbEndPos\": %d, \"eval\": %.2E, \"score\": %d, \"qLen\": %d, \"dbLen\": %d, \"qAln\": \"";
+@@ -1326 +1336,0 @@
+-                                             targetId.c_str(),
+@@ -1338,0 +1349,2 @@
++                        result.append("{\"target\": \"");
++                        result.append(htmlJsonLabel(targetId));
+--- a/data/main.js
++++ b/data/main.js
+@@ -2789 +2789 @@
+-                                (0, c.LR)(n, (e ? qAccession + "-" : "") + t.alignment.target + ".png");
++                                (0, c.LR)(n, (e ? e + "-" : "") + t.alignment.target + ".png");

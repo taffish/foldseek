@@ -1,63 +1,55 @@
-taf-foldseek 10-r2
-
-TAFFISH wrapper for Foldseek, a fast protein structure search, clustering, and
-multimer comparison suite for PDB/mmCIF structure datasets.
+taf-foldseek 11-r1
+Compare, cluster and view protein structures with Foldseek (CPU).
 
 Usage:
-  taf-foldseek [TAF-APP-OPTION]
-  taf-foldseek [FOLDSEEK-CMD] [FOLDSEEK-ARGS...]
-  taf-foldseek [FOLDSEEK-OPTION] [FOLDSEEK-ARGS...]
+  taf-foldseek [--help | --version]
+  taf-foldseek [--compile] foldseek MODULE [ARGS...]
+  taf-foldseek foldseek-resource {install,verify,list} [ARGS...]
 
-TAF app options:
-  -h, --help       Show this help text
-  -v, --version    Show package and command version
-  --compile        Print generated shell code instead of running it
-  --               Stop parsing TAFFISH wrapper options
-
-Help and version:
+Help and versions:
+  -h, --help       Show this guide
+  -v, --version    Show the package version
+  --compile        Print generated shell without running the command
+  --               End wrapper option parsing
   taf-foldseek -- -h
-  taf-foldseek -- --help
   taf-foldseek foldseek version
-  taf-foldseek foldseek
+  taf-foldseek foldseek easy-search -h
 
 Examples:
-  taf-foldseek foldseek easy-search query.pdb target_structures result.m8 tmp --threads 8
-  taf-foldseek foldseek createdb target_structures targetDB --threads 8
-  taf-foldseek foldseek createindex targetDB tmp --threads 8
-  taf-foldseek foldseek easy-search query.pdb targetDB result.m8 tmp --threads 8
-  taf-foldseek foldseek easy-cluster structures clusterRes tmp --threads 8
-  taf-foldseek foldseek easy-rbh query_structures target_structures rbh.m8 tmp --threads 8
-  taf-foldseek foldseek search queryDB targetDB resultDB tmp --threads 8
-  taf-foldseek foldseek convertalis queryDB targetDB resultDB result.m8
-  taf-foldseek foldseek convert2pdb targetDB target.pdb
-  taf-foldseek foldseek databases PDB pdb tmp
+  taf-foldseek foldseek easy-search query.pdb target.pdb hits.tsv scratch --threads 1
+  taf-foldseek foldseek easy-search query.pdb target.pdb report.html tmp-report --format-mode 3 --threads 1
+  taf-foldseek foldseek createdb structures ref --threads 1
+  taf-foldseek foldseek easy-search query.pdb ref matches.tsv tmp-db --threads 1
+  taf-foldseek foldseek easy-cluster structures groups tmp-cluster --threads 1
+  taf-foldseek foldseek easy-rbh queries structures pairs.tsv tmp-pairs --threads 1
 
-Common modules:
-  easy-search, easy-cluster, easy-rbh, easy-multimersearch,
-  easy-multimercluster, createdb, createindex, databases, search, cluster, rbh,
-  multimersearch, multimercluster, convertalis, convert2pdb,
-  createmultimerreport.
+Files and viewing:
+  Keep inputs and outputs under the working directory. Use a fresh output and
+  scratch path per run: results may be replaced and temporary files removed.
+  Keep foldseek before the module. For spaces, pass the inner quotes too:
+  taf-foldseek foldseek easy-search query.pdb "'target structures'" "'hits with spaces.tsv'" "'temp space'" --threads 1
+  Use short identifiers without whitespace. Only run commands you trust.
+  Open a trusted mode-3 HTML report locally. No server is needed.
+  The report's Alignment panel uses WebGL. Save image downloads a PNG.
 
-Notes:
-  Use taf-foldseek foldseek <module> for modules such as easy-search or
-  createdb. Do not use taf-foldseek easy-search ... as the normal form; command
-  mode would treat easy-search as an executable.
-  The -- separator is mainly for option-leading top-level foldseek arguments.
-  This is the CPU image. GPU workflows require a GPU-specific build and
-  container backend GPU runtime options.
-  Public database workflows may download large remote structure databases and
-  need network, disk, and temporary-directory space.
-  Inputs can be PDB/mmCIF files, gzipped structures, directories, tar archives,
-  TSV file lists, or existing Foldseek databases.
+Terminal viewer (run in a real terminal after the first example; q quits):
+  TAFFISH_CONTAINER_BACKEND=docker TAFFISH_DOCKER_RUN_ARGS="-t --env TERM=xterm-256color" taf-foldseek foldseek structty query.pdb target.pdb hits.tsv
+  TAFFISH_CONTAINER_BACKEND=podman TAFFISH_PODMAN_RUN_ARGS="-t --env TERM=xterm-256color" taf-foldseek foldseek structty query.pdb target.pdb hits.tsv
+  TAFFISH_CONTAINER_BACKEND=apptainer TAFFISH_APPTAINER_RUN_ARGS="--env TERM=xterm-256color" taf-foldseek foldseek structty query.pdb target.pdb hits.tsv
+  No terminal? Use the HTML example instead. No ports or desktop are needed.
 
-Container:
-  image: ghcr.io/taffish/foldseek:10-r2
-  platforms: linux/amd64 with AVX2, linux/arm64
-  upstream release: 10-941cd33
-  upstream binary commit: 941cd33ff0771cd2e3f144e3293e22a2b87e9fda
+Optional resources:
+  No download is required for structure-file comparisons.
+  taf-foldseek foldseek databases -h
+  taf-foldseek foldseek-resource install --help
+  Set TAFFISH_FOLDSEEK_RESOURCE_PATH to a verified absolute host library root.
+  TAFFISH_CONTAINER_BACKEND=docker taf-foldseek foldseek-resource list --resource-root /resources/foldseek
+  TAFFISH_CONTAINER_BACKEND=podman taf-foldseek foldseek-resource list --resource-root /resources/foldseek
+  TAFFISH_CONTAINER_BACKEND=apptainer taf-foldseek foldseek-resource list --resource-root /resources/foldseek
+  The read-only mount does not choose a database. Pass the member path explicitly.
+  Set TAFFISH_FOLDSEEK_RESOURCE_AUTO_MOUNT=0 for setup or to skip discovery.
+  For setup use a writable bind, a pinned recipe and verified permissions.
+  Use --source-dir for offline setup. --allow-download opts in to HTTPS.
+  See README for recipes, recovery, mounts and separate resource licenses.
 
-Upstream:
-  source:  https://github.com/steineggerlab/foldseek
-  release: 10-941cd33
-  license: GPL-3.0
-  citation: van Kempen et al. 2023; Barrio-Hernandez et al. 2023
+Use an AVX2 host on amd64 or native arm64. No GPU support.
