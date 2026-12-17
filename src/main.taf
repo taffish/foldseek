@@ -28,5 +28,5 @@ taf_foldseek_mount() {
     elif test "$1" = apptainer; then printf -- '--bind=%s:/resources/foldseek:ro' "$taf_foldseek_root"
     else printf -- '--volume=%s:/resources/foldseek:ro' "$taf_foldseek_root"; fi
 }
-<taf-app:container:ghcr.io/taffish/foldseek:11-r1$@[docker: --user=$(id -u):$(id -g) "$(taf_foldseek_mount docker)"][podman: --userns=keep-id --user=$(id -u):$(id -g) "$(taf_foldseek_mount podman)"][apptainer: "$(taf_foldseek_mount apptainer)"]>
+<taf-app:container:ghcr.io/taffish/foldseek:11-r2$@[docker: --user=$(id -u):$(id -g) "$(taf_foldseek_mount docker)"][podman: --userns=keep-id --user=$(id -u):$(id -g) "$(taf_foldseek_mount podman)"][apptainer: "$(taf_foldseek_mount apptainer)"]>
 foldseek ::*ARGV*::

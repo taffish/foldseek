@@ -1,7 +1,7 @@
 # taf-foldseek
 
 Compare structures from local files, cluster them, or inspect a match in an offline
-report. This CPU package is **Foldseek 11-r1** (upstream
+report. This CPU package is **Foldseek 11-r2** (upstream
 [11-b853a93](https://github.com/steineggerlab/foldseek/releases/tag/11-b853a93)).
 It includes the upstream command suite, terminal viewer and a separate, opt-in
 library helper. No reference database or model weights are bundled.
@@ -12,7 +12,7 @@ After this version reaches the public index, use a current TAFFISH installation:
 
 ```sh
 taf update
-taf install foldseek 11-r1
+taf install foldseek 11-r2
 taf-foldseek --help
 taf-foldseek --version
 taf-foldseek foldseek version
@@ -56,23 +56,75 @@ taf-foldseek foldseek easy-search query.pdb "'target structures'" "'hits with sp
 Use trusted input paths, avoid shell punctuation, and use short identifiers
 without whitespace: Foldseek can take just the first word of a name. Quoting a
 path does not change that identifier rule. Keep original labels in a separate
-mapping if needed. The bundled [interface](docs/interface.cwl) describes the
-two single-file tasks and selected information commands, not every native option.
-Check user-selected files directly; there is no automatic CWL collection here.
+mapping if needed. The bundled [interface](docs/interface.cwl) covers the
+seven easy workflows, local database preparation, search and export, StrucTTY,
+resource setup and inspection, and selected information commands. It describes
+common uses. Consult the module help for advanced options. Check results in
+the project or library because these examples have no automatic CWL collection.
+
+### Reuse a database and export its contents
+
+Run `createdb` once per input folder. The examples below assume the target
+prefix `ref` created above. The bundled forms use `database` as an example of
+the same kind of prefix. The intermediate `matches` is an alignment database.
+Keep it with the original pair of databases until conversion is complete.
+
+```sh
+taf-foldseek foldseek createdb queries inputdb --threads 1
+taf-foldseek foldseek search inputdb ref matches tmp-search --threads 1
+taf-foldseek foldseek convertalis inputdb ref matches converted.tsv --threads 1
+taf-foldseek foldseek convert2pdb ref copy.pdb --threads 1
+taf-foldseek foldseek convert2pdb ref copy.cif --pdb-output-format 1 --threads 1
+```
+
+Read `converted.tsv` as a headerless table with query and target first.
+Reusing a different database can silently change labels. The coordinate
+exports contain the stored structures and can differ from the input records.
+For repeated searches, `taf-foldseek foldseek createindex ref tmp-index --threads 1`
+builds companion indexes beside a writable private database. Budget extra
+memory and disk space. Use a fresh copy and preserve any generated links.
+
+### Choose the level of comparison
+
+Use two multi-chain files for the first two commands and put several such
+files in `complexes` for the last two. Use the interface commands for chains
+in contact. Preserve each chain identifier.
+
+```sh
+taf-foldseek foldseek easy-multimersearch left.pdb right.pdb multimer.tsv tmp-multimer --threads 1
+taf-foldseek foldseek easy-interfacesearch left.pdb right.pdb interface.tsv tmp-interface --threads 1
+taf-foldseek foldseek easy-multimercluster complexes multigroups tmp-multimercluster --threads 1
+taf-foldseek foldseek easy-interfacecluster complexes contacts tmp-interfacecluster --threads 1
+```
+
+The two searches write chain matches to the chosen file and assignment
+summaries to `multimer.tsv_report` or `interface.tsv_report`. Check the first
+two labels and both chain lists in each summary. These clustering commands
+produce `_cluster.tsv` (representative, member) and `_rep_seq.fasta` appended
+to the selected prefix. A `#` line introduces a group of chain records.
+Only the ordinary clustering example above produces `_all_seqs.fasta`.
 
 ## Viewing results
 
 Open a trusted `report.html` directly in a modern browser. No service, port,
 credentials or upload are needed. Select **Graphical** or **Numeric**, then
-expand **Alignment** at the right of a row. The structure panel uses WebGL;
-drag to rotate, use reset to restore the view, and use **Save PDB** or **Save
-image** (PNG) for a local export. Wait for rendering to finish. If blocked,
-check browser download permissions, WebGL and memory; fullscreen uses the
-upstream lower export scale. The synthetic test pair is a straight trace,
-not a folded example. Narrow screens may need horizontal scrolling. Tabs
-capitalize names for display. The toolbar may lack a decorative background
-texture offline. The report embeds input information: share it only as permitted.
+expand **Alignment** at the right of a row. The structure panel uses WebGL.
+Drag to rotate and scroll to zoom. **Reset** fits the structures to the
+panel but can keep the rotation. Reload the page and reopen the alignment
+for the initial angle. Use **Save PDB** or **Save image** (PNG) for a local
+export. Wait for rendering to finish. If blocked, check browser download
+permissions, WebGL and memory. Fullscreen uses the upstream lower export
+scale. The synthetic test pair is a straight trace. On narrow screens the
+header can overlap the file input. Widen the window to use it. Tabs capitalize
+names for display. The toolbar may lack a decorative background texture
+offline. The report embeds input information. Share it only as permitted.
 Close the tab when done. The public search server is a separate service.
+
+For aligned target C-alpha coordinates, run
+`taf-foldseek foldseek easy-search query.pdb target.pdb super tmp-super --format-mode 5 --threads 1`.
+Inspect derived files such as `super_query_target.pdb`. The base file
+`super` can be empty even on success. Each match can write a file, so use
+unique identifiers and an empty destination with enough space.
 
 StrucTTY can reopen a local result from a real ANSI terminal. Use the same
 query and target as for `hits.tsv` above. Press `q` to quit. In a job without
@@ -256,11 +308,19 @@ only where permitted. No credentials or acceptance flow are managed here.
 | Terminal viewer | Add `-t` | Add `-t` | Use an interactive terminal |
 | GPU, MPI, hosted service | Not included | Not included | Not included |
 
-The image is `ghcr.io/taffish/foldseek:11-r1` for Linux amd64 (AVX2 required)
+The image is `ghcr.io/taffish/foldseek:11-r2` for Linux amd64 (AVX2 required)
 and Linux arm64. Use native execution. Keep the project and temporary area
 writable even with a read-only image. After fetching the image, local structure
 comparisons and prepared resources do not require a network connection.
 Network isolation is a backend policy; native online commands are not disabled.
+
+The move from 11-r1 to 11-r2 keeps the same upstream source and report
+patch. Both revisions discover the version directory `11`. This helper
+accepts verified 11-r1 and 11-r2 members together and leaves existing
+manifests intact. A new installation records 11-r2. The older client rejects
+a library containing any 11-r2 member. If you still use both clients, keep
+the old root separate and set `TAFFISH_FOLDSEEK_RESOURCE_PATH` for each.
+Never relabel a manifest to work around verification.
 
 Before replacing release 10, read the [upstream migration notes](https://github.com/steineggerlab/foldseek/releases/tag/11-b853a93).
 Recheck multimer filtering, changed report columns, the removed cluster report,
@@ -283,6 +343,8 @@ made with an older executable, regenerate from the original inputs.
 The base image is digest-pinned; Alpine package revisions can change.
 See `/opt/foldseek` for the upstream license, notices, patch and package lists.
 
+The pre-release test matrix uses native Linux arm64 with Docker and Podman
+and native Linux amd64 on xjp with Docker, Podman and an Apptainer SIF.
 For maintenance run `taf check`, build the wrapper with `taf build`, and
 run the declared smoke commands independently offline on both native platforms.
 Exercise the wrapper on mounted files, verify sharing, compare ordinary output

@@ -79,6 +79,7 @@ def test(mode):
         fs('convert2pdb', 'ref', 'out.pdb', *one)
         check('ATOM' in Path('out.pdb').read_text(), 'PDB output')
     elif mode == 'resource':
+        check(call('foldseek-resource', '--version').strip() == b'foldseek-resource 11-r2', 'helper release')
         fs('createdb', 'target', 'ref', *one)
         Path('recipe.json').write_text(json.dumps(recipe(Path.cwd())))
         root = Path.cwd() / 'root'
@@ -89,7 +90,8 @@ def test(mode):
         call(*install, '--dry-run')
         call(*install)
         check(b'already complete' in call(*install), 'resource reuse')
-        call('foldseek-resource', 'verify', *opts, '--id', 'tiny--1')
+        record = json.loads(call('foldseek-resource', 'verify', *opts, '--id', 'tiny--1'))
+        check(record['app_release'] == '11-r2', 'new member release')
         (root / 'tiny--1/ref').write_text('altered')
         check(b'checksum' in call(*install, negative=True), 'resource integrity')
         return

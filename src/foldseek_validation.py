@@ -9,6 +9,9 @@ import sys
 from urllib.parse import urlsplit
 
 SCHEMA = 'taffish.foldseek.recipe.v1'
+APP_RELEASE = '11-r2'
+# Both packaging revisions share the same database layout and discovery root.
+READABLE_RELEASES = ('11-r1', APP_RELEASE)
 RESERVED = {'manifest.json', 'READY', 'recipe.json', 'RESOURCE_LICENSE.txt'}
 
 
@@ -97,7 +100,9 @@ def verify(member, unit, recipe_hash=None):
     require((member / 'READY').read_text().strip() == sha(member / 'manifest.json'), 'READY/manifest mismatch')
     record = json.loads((member / 'manifest.json').read_text(), object_pairs_hook=no_duplicates)
     require(isinstance(record, dict), 'manifest must be a JSON object')
-    require(record.get('schema') == 'taffish.foldseek.db.v1' and record.get('app_release') == '11-r1' and record.get('resource') == unit, 'member schema/ID mismatch')
+    require(record.get('schema') == 'taffish.foldseek.db.v1' and record.get('resource') == unit,
+            'member schema/ID mismatch')
+    require(record.get('app_release') in READABLE_RELEASES, 'unsupported resource app release')
     require(recipe_hash is None or record.get('recipe_sha256') == recipe_hash, 'existing ID has a different recipe; use a new version')
     expected = {'manifest.json', 'READY'}
     inventory = {}

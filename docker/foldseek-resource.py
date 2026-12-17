@@ -15,7 +15,7 @@ import sys
 import tarfile
 import tempfile
 
-from foldseek_validation import (canonical, directory, recipe_load, regular, require, RESERVED, safe_name,
+from foldseek_validation import (APP_RELEASE, canonical, directory, recipe_load, regular, require, RESERVED, safe_name,
                                 sha, verify, verify_root)
 from foldseek_transaction import SIGNALS, interrupted, private_directory, run_owned, held_parent
 
@@ -46,6 +46,8 @@ def command(stage, argv, cwd=None):
 
 
 def obtain(item, cache, source_dir):
+    # A mirror can change. Resume only against this recipe and verify size and
+    # digest before promotion. Use a new resource version for changed bytes.
     blob = cache / item['sha256']
     partial = cache / (item['sha256'] + '.part')
     for path in (blob, partial):
@@ -170,7 +172,7 @@ def install(root, recipe, source_dir, reserve):
             (stage / 'recipe.json').write_bytes(canonical(recipe) + b'\n')
             (stage / 'RESOURCE_LICENSE.txt').write_text(recipe['source'] + '\n\n' + recipe['license'] + '\n')
             inventory = [dict(name=p.name, size=p.stat().st_size, sha256=sha(p)) for p in sorted(stage.iterdir())]
-            record = dict(schema='taffish.foldseek.db.v1', app_release='11-r1', resource=unit,
+            record = dict(schema='taffish.foldseek.db.v1', app_release=APP_RELEASE, resource=unit,
                           recipe_sha256=identity, files=inventory)
             (stage / 'manifest.json').write_bytes(canonical(record) + b'\n')
             (stage / 'READY').write_text(sha(stage / 'manifest.json') + '\n')
@@ -192,7 +194,7 @@ def main():
         epilog='Use an existing installer-owned private/site root. Members: 0755/0644. No --force; '
         'quarantine exact damaged members only after confirming no installer is running. '
         'Repeat network installation to resume. Always use actual writable/read-only backend binds.')
-    parser.add_argument('--version', action='version', version='foldseek-resource 11-r1')
+    parser.add_argument('--version', action='version', version='foldseek-resource ' + APP_RELEASE)
     sub = parser.add_subparsers(dest='command', required=True)
     prepare = sub.add_parser('install')
     prepare.add_argument('--recipe', required=True, type=Path)
