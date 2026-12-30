@@ -8,6 +8,12 @@ Foldseek searches and clusters protein structures in PDB or mmCIF files and comp
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+Foldseek 11-b853a93 includes the CPU program `foldseek` for structure comparison and clustering, plus `foldseek-resource` for selected external resources. Local structure comparisons work offline. Database downloads can be large, and runs can replace results or remove scratch files.
+
+This build requires AVX2 on amd64 or a native arm64 host.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
