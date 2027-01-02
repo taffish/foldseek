@@ -8,7 +8,7 @@ Foldseek is developed by the [Foldseek project](https://github.com/steineggerlab
 
 **TAFFISH Tool** · `foldseek` · `11-r2`
 
-📖 **Usage guide** — Explore commands and parameters on [TAFFISH Hub](https://taffish.github.io/en/apps/foldseek/11-r2/).\
+📖 **Usage guide** — See how to install and use this version on [TAFFISH Hub](https://taffish.github.io/en/apps/foldseek/11-r2/).\
 📦 **Container images** — Available on [Docker Hub](https://hub.docker.com/r/taffish/foldseek) and [GHCR](https://github.com/taffish/foldseek/pkgs/container/foldseek).
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
