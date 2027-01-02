@@ -2,9 +2,14 @@
 
 Foldseek searches and clusters protein structures in PDB or mmCIF files and compares multimeric complexes.
 
-> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
+Foldseek is developed by the [Foldseek project](https://github.com/steineggerlab/foldseek). [TAFFISH](https://taffish.com) maintains this package and its container images.
 
-**TAFFISH Tool** · `foldseek` · `11-r2` · [Upstream](https://github.com/steineggerlab/foldseek) · [TAFFISH Hub](https://taffish.github.io/en/apps/foldseek/11-r2/)
+> If you find TAFFISH useful in your research, please [cite our paper](https://doi.org/10.1093/bioinformatics/btag825).
+
+**TAFFISH Tool** · `foldseek` · `11-r2`
+
+📖 **Usage guide** — Explore commands and parameters on [TAFFISH Hub](https://taffish.github.io/en/apps/foldseek/11-r2/).\
+📦 **Container images** — Available on [Docker Hub](https://hub.docker.com/r/taffish/foldseek) and [GHCR](https://github.com/taffish/foldseek/pkgs/container/foldseek).
 
 **[Installation](#installation) · [Data and Databases](#data-and-databases) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
